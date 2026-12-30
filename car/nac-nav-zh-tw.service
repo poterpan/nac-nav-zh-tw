@@ -1,0 +1,13 @@
+[Unit]
+Description=Chinese navigation: keyboard and libraries for this start
+ConditionPathExists=!/run/prohibit_service_start
+DefaultDependencies=no
+Requires=emmc-mount.service
+Wants=emmc-mount-rw.service
+After=emmc-mount.service emmc-mount-rw.service
+Before=genkit.service navapp.service ovip-sys-hmi-uifwkmasterprocess.service ovip-sys-hmi-uifwkappprocess.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutSec=20
+ExecStart=/bin/sh /opt/nac-nav-zh-tw/zh.sh start

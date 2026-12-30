@@ -1,0 +1,7 @@
+[Unit]
+Description=Chinese navigation: everything came up with it
+ConditionPathExists=!/run/prohibit_service_start
+After=nac-nav-zh-tw.service
+[Service]
+Type=simple
+ExecStart=/bin/sh /opt/nac-nav-zh-tw/zh.sh confirm
