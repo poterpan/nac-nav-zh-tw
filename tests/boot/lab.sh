@@ -3,7 +3,7 @@
 . /car/common.sh; say() { echo "LAB $*" > /dev/kmsg; }; for w in $(cat /proc/cmdline); do case $w in lab=*) L=${w#lab=};; esac; done
 look() {
  if grep -q ZhuyinItem $K/KeyboardWidget.qml; then say "$1 keyboard: zhuyin"; else say "$1 keyboard: factory"; fi
- say "$1 / is $(awk '$2=="/"{split($4,a,",");l=a[1]}END{print l}' /proc/mounts); tries $(cat $DATA/tries 2> /dev/null || echo none); GenKit started $(systemctl show genkit.service -p ExecMainPID | cut -d= -f2)"
+ say "$1 / is $(awk '$2=="/"{split($4,a,",");l=a[1]}END{print l}' /proc/mounts); tries $(cat $DATA/tries 2> /dev/null || echo none), crashes $(cat $DATA/crashes 2> /dev/null || echo none); GenKit started $(systemctl show genkit.service -p ExecMainPID | cut -d= -f2)"
  while read -r l; do say "$1 log: $l"; done < /run/nac-nav-zh-tw/log
 }
 case $L in

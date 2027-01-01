@@ -33,5 +33,5 @@ chmod -R u=rwX,go=rX $D.new; [ ! -e $D ] || mv $D $D.old; mv $D.new $D || die "c
 mkdir -p $S/focussed.target.wants $S/unfocussed.target.wants $S/genkit.service.d $S/navapp.service.d &&
 cp nac-nav-zh-tw.service nac-nav-zh-tw-confirm.service $S/ && cp genkit.conf $S/genkit.service.d/nac-nav-zh-tw.conf && cp navapp.conf $S/navapp.service.d/nac-nav-zh-tw.conf &&
 ln -sf ../nac-nav-zh-tw.service $S/focussed.target.wants/ && ln -sf ../nac-nav-zh-tw-confirm.service $S/unfocussed.target.wants/ || die "the services could not be written: run uninstall.sh"
-rm -f /mnt/oip_rw_data/nac-nav-zh-tw/tries
+rm -f /mnt/oip_rw_data/nac-nav-zh-tw/tries /mnt/oip_rw_data/nac-nav-zh-tw/crashes
 say "Installed. Switch the unit off and on. To undo: sh uninstall.sh"
