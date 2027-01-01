@@ -24,7 +24,7 @@ free=$(df -Pk /opt | awk 'END{print $4}'); [ "$free" -gt 8192 ] || die "less tha
 [ "${1:-}" != --check ] || { say "Check finished, nothing was written."; exit 0; }
 root_rw; trap root_back EXIT
 rm -rf /opt/nac-nav-zh-tw.new /opt/nac-nav-zh-tw.old; mkdir -p $D.new/Keyboard || die "/opt cannot be written"
-{ cp app/zh.sh app/zhnames.so app/zhsearch.so common.sh navigation.sha256 keyboard.sha256 $D.new/ && cp $K/* $D.new/Keyboard/ && cp app/ZhuyinItem.qml app/zhuyin-data.js $D.new/Keyboard/ &&
+{ cp app/zh.sh app/zhnames.so app/zhsearch.so common.sh navigation.sha256 keyboard.sha256 $D.new/ && cp $K/* $D.new/Keyboard/ && cp app/ZhuyinItem.qml app/Sign.qml app/zhuyin-data.js $D.new/Keyboard/ &&
  sed -f app/KeyboardWidget.sed $K/KeyboardWidget.qml > $D.new/Keyboard/KeyboardWidget.qml; } || die "copying failed"
 [ "$(sha256sum < $D.new/Keyboard/KeyboardWidget.qml)" = "$(cat KeyboardWidget.made.sha256)" ] || die "the changed keyboard did not come out as expected"
 for f in zhnames.so zhsearch.so zh.sh; do cmp app/$f $D.new/$f || die "copying failed"; done

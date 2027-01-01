@@ -11,6 +11,8 @@ Item {
     property bool composing: syllables.length > 0
     property var found: []
     readonly property string tones: "ˊˇˋ˙"
+    // a font of the unit whose signs are as plain as its Chinese characters; Peugeot's has them in brush style. Missing: Qt takes another
+    readonly property string signFont: "GM Sans UI Global Condensed"
     function shown(s) { return s.replace(/ㄧ/g, "一") }      // the font draws this sign upright; the character for "one" is the lying form
 
     function kind(c) { return "ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙ".indexOf(c) >= 0 ? 0 : "ㄧㄨㄩ".indexOf(c) >= 0 ? 1 : tones.indexOf(c) >= 0 || c === "ˉ" ? 3 : 2 }
@@ -72,17 +74,17 @@ Item {
                         height: Math.floor(root.height / 4)
                         property string sign: keys.charAt(index)
                         property bool tone: root.tones.indexOf(sign) >= 0
-                        text: root.shown(sign)                  // also what the bubble shows
-                        label.opacity: tone ? 0 : 1
+                        property bool held: false               // long pressed: the factory closes its bubble
+                        text: ""                                // the signs are drawn here, in the other font
+                        onPressed: held = false
+                        onLongPressed: held = true
                         onClicked: root.press(sign)
-                        Text {                      // the font draws the tones small and high up
-                            visible: signKey.tone
-                            text: signKey.sign
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            y: signKey.height * (signKey.sign === "˙" ? 0.02 : 0.06)
-                            color: Style.ambiance.global_alphanum_font_color_up
-                            font.family: Style.ambiance.global_alphanum_font_family
-                            font.pixelSize: Style.ambiance.global_alphanum_font_size * 2
+                        Sign { sign: signKey.sign; color: signKey.label.color; size: Style.ambiance.global_alphanum_font_size; anchors.centerIn: parent }
+                        Sign {                                  // in the factory's bubble, which stands on the key
+                            visible: signKey.isClicked && !signKey.held
+                            sign: signKey.sign; color: Style.ambiance.global_alphanum_font_color_up; size: Style.ambiance.global_alphanum_font_size_down
+                            anchors.horizontalCenter: parent.horizontalCenter; anchors.verticalCenter: parent.top; anchors.verticalCenterOffset: -ScreenInfo.dpiPx(32)
+                            z: 1
                         }
                     }
                 }
@@ -107,7 +109,8 @@ Item {
             anchors.left: parent.left; anchors.leftMargin: ScreenInfo.dpiPx(10); anchors.verticalCenter: parent.verticalCenter
             color: Style.ambiance.global_alphanum_font_color_up
             opacity: 0.7
-            font.pixelSize: ScreenInfo.dpiPx(20)
+            font.family: root.signFont
+            font.pixelSize: ScreenInfo.dpiPx(22)
             text: root.shown(root.syllables.join(" ").replace(/ˉ/g, ""))
         }
         Flickable {
