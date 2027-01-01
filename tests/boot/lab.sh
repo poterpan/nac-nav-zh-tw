@@ -10,6 +10,8 @@ case $L in
 install) sh /car/install.sh 2>&1 | while read -r l; do say "install: $l"; done; look install ;;
 look) sleep 15; look early; i=0; while [ -e $DATA/tries ] && [ $i -lt 30 ]; do sleep 3; i=$((i+1)); done; look later ;;
 crash) touch /mnt/oip_rw_data/crash; systemctl restart genkit.service; sleep 25; look crash ;;
+screen) # the program with the keyboard ends and is started again
+ systemctl restart ovip-sys-hmi-uifwkappprocess.service; sleep 50; look screen ;;
 real) # the unit's real programs with its own glibc: they cannot run here (no map engine, no screen), but our libraries must load into them
  systemctl stop navapp.service genkit.service; . /run/nac-nav-zh-tw/navapp.env; mkdir -p /tmp/x
  (cd /media/datastore_rw/nav/navengine/etc; LC_ALL=C LD_PRELOAD=$D/zhnames.so /usr/bin/GenKit -c none.xml > /tmp/x/GenKit 2>&1 & sleep 6; grep -o 'zh[a-z]*[.]so' /proc/$!/maps 2> /dev/null | sort -u | sed 's/^/loaded /' >> /tmp/x/GenKit; kill $!)

@@ -10,6 +10,7 @@ cat > "$W/in.sh" <<'T'
 ok() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; bad=1; fi; }
 state() { ls -d /opt/*; ls -lR /etc/systemd/system /mnt/oip_rw_data | grep -v '^[dt]'; }
 boot() { rm -rf /run/nac-nav-zh-tw; sh $D/zh.sh start > /tmp/boot 2>&1; }
+run() { for p in keyboard genkit navapp; do sh $D/zh.sh guard $p; done; }          # what systemd does before each program
 off() { sh $D/zh.sh stop > /dev/null; }
 cd /car; state > /tmp/before; sum=$(sha256sum < $W)
 sh install.sh --check > /tmp/out 2>&1; ok "check finishes" "grep -q 'nothing was written' /tmp/out"; cat /tmp/out
@@ -19,21 +20,26 @@ mount --bind /etc $K; ok "a foreign change on the keyboard is refused" "! sh ins
 echo x > /tmp/other; mount --bind /tmp/other $W; ok "another keyboard version is refused" "! sh install.sh > /tmp/out 2>&1 && grep -q 'keyboard is not' /tmp/out"; umount $W
 mount --bind /tmp/other /usr/bin/GenKit; ok "another navigation version is refused" "! sh install.sh > /tmp/out 2>&1 && grep -q 'navigation is not' /tmp/out"; umount /usr/bin/GenKit
 state > /tmp/after; ok "and nothing written so far" "cmp -s /tmp/before /tmp/after"
+X=/etc/systemd/system/navapp.service.d/zz-other.conf; printf '[Service]\nEnvironment="LD_PRELOAD=/lib/libdl.so.2"\n' > $X; sh install.sh --check > /tmp/out 2>&1; ok "another project's library in navigation is accepted, and said" "grep -q 'zz-other.conf loads something' /tmp/out && grep -q 'Check finished' /tmp/out"
+printf '[Service]\nEnvironmentFile=/x\n' > $X; ok "a second environment file is refused" "! sh install.sh > /dev/null 2>&1"; rm -f $X
 sh install.sh > /tmp/out 2>&1; ok "installs" "grep -q ^Installed /tmp/out"; tail -2 /tmp/out
 ok "no factory file changed" "[ \"\$(sha256sum < $W)\" = \"$sum\" ]"
-boot; cat /tmp/boot; ok "start: keyboard with zhuyin" "grep -q ZhuyinItem $W && grep -q 注音 $K/KeyboardLanguageScreen.qml && [ -s $K/zhuyin-data.js ]"; ok "start: both libraries" "grep -q zhsearch.so $R/navapp.env && grep -q zhnames.so $R/genkit.env"
+boot; run; cat /tmp/boot; ok "start: keyboard with zhuyin" "grep -q ZhuyinItem $W && grep -q 注音 $K/KeyboardLanguageScreen.qml && [ -s $K/zhuyin-data.js ]"; ok "start: both libraries" "grep -q zhsearch.so $R/navapp.env && grep -q zhnames.so $R/genkit.env"
 ok "the libraries load into a program of the unit" "LD_PRELOAD=\$(cut -d= -f2 $R/navapp.env) /bin/true 2>&1 | wc -c | grep -q '^0'"
 ok "the start is counted" "[ $(cat $T) = 1 ]"
-sh $D/zh.sh guard genkit; sh $D/zh.sh guard navapp; ok "first start of navigation keeps them" "[ -e $R/genkit.env ] && [ -e $R/navapp.env ]"
+ok "first start of navigation has them" "[ -e $R/genkit.env ] && [ -e $R/navapp.env ]"
 sh $D/zh.sh guard genkit; ok "a second start soon after switches them off" "[ ! -e $R/genkit.env ] && [ ! -e $R/navapp.env ]"; sh $D/zh.sh guard genkit; sh $D/zh.sh guard navapp; ok "and is one crash, not more" "[ \$(cat $C) = 1 ]"; cat $R/log
+off; rm -f $C; boot; LD_PRELOAD="/lib/libdl.so.2 /lib/libm.so.6" sh $D/zh.sh guard navapp; ok "other projects' libraries stay, before ours" "grep -q ^LD_PRELOAD=/lib/libdl.so.2:/lib/libm.so.6:$D/zhnames.so:$D/zhsearch.so\$ $R/navapp.env"
+echo 0 > $R/navapp.last; LD_PRELOAD=$(cut -d= -f2 $R/navapp.env) sh $D/zh.sh guard navapp; ok "a later restart lists nothing twice" "[ \$(grep -o zhnames $R/navapp.env | wc -l) = 1 ]"; off
+boot; run; sh $D/zh.sh guard keyboard; ok "the keyboard's program started again: factory keyboard, navigation as it was" "! mounted && [ -e $R/navapp.env ] && [ \$(cat $C) = 1 ]"; off
 sh install.sh > /tmp/out 2>&1; ok "installs over itself" "grep -q ^Installed /tmp/out && ! mounted && [ ! -e $T ] && [ ! -e $C ]"
-for i in 1 2 3 4 5 6 7 8 9; do boot; off; done; boot; ok "ten short drives: still on" "mounted && [ -e $R/genkit.env ]"; off
-boot; ok "the eleventh unfinished start stays with the factory state" "grep -q 'off after' /tmp/boot && ! mounted && [ ! -e $R/genkit.env ]"
-rm -f $T; for i in 1 2 3; do boot; sh $D/zh.sh guard genkit; sh $D/zh.sh guard genkit; off; done; boot; ok "after three starts with a crash too" "grep -q 'off after 3 starts with a crash' /tmp/boot && ! mounted && [ ! -e $R/genkit.env ]"; rm -f $C
-echo 1 > $T; echo 2 > $C; boot; mkdir -p /stub; printf '#!/bin/sh\n' > /stub/sleep; printf '#!/bin/sh\nexit 1\n' > /stub/pidof; chmod 755 /stub/*
+for i in 1 2 3 4 5 6 7 8 9; do boot; run; off; done; boot; run; ok "ten short drives: still on" "mounted && [ -e $R/genkit.env ]"; off
+boot; run; ok "the eleventh unfinished start stays with the factory state" "grep -q 'off after' /tmp/boot && ! mounted && [ ! -e $R/genkit.env ]"
+rm -f $T; for i in 1 2 3; do boot; run; sh $D/zh.sh guard genkit; off; done; boot; run; ok "after three starts with a crash too" "grep -q 'off after 3 starts with a crash' /tmp/boot && ! mounted && [ ! -e $R/genkit.env ]"; rm -f $C
+echo 1 > $T; echo 2 > $C; boot; run; mkdir -p /stub; printf '#!/bin/sh\n' > /stub/sleep; printf '#!/bin/sh\nexit 1\n' > /stub/pidof; chmod 755 /stub/*
 PATH=/stub:$PATH sh $D/zh.sh confirm; ok "programs not there: no confirmation" "[ -e $T ]"
-printf '#!/bin/sh\nexit 0\n' > /stub/pidof; PATH=/stub:$PATH sh $D/zh.sh confirm > /dev/null; ok "working programs reset both counts" "[ ! -e $T ] && [ ! -e $C ]"; off
-mount --bind /tmp/other /usr/bin/GenKit; boot; ok "after a firmware update: factory navigation" "[ ! -e $R/genkit.env ]"; umount /usr/bin/GenKit; off
+printf '#!/bin/sh\nexit 0\n' > /stub/pidof; : > $R/crashed; PATH=/stub:$PATH sh $D/zh.sh confirm > /dev/null; ok "after a crash in this start: no confirmation" "[ -e $T ] && [ -e $C ]"; rm -f $R/crashed; PATH=/stub:$PATH sh $D/zh.sh confirm > /dev/null; ok "working programs reset both counts" "[ ! -e $T ] && [ ! -e $C ]"; off
+mount --bind /tmp/other /usr/bin/GenKit; boot; run; ok "after a firmware update: factory navigation" "[ ! -e $R/genkit.env ]"; umount /usr/bin/GenKit; off
 sh uninstall.sh > /tmp/out 2>&1; tail -1 /tmp/out; state > /tmp/after; ok "uninstall leaves nothing" "cmp -s /tmp/before /tmp/after"; diff /tmp/before /tmp/after
 ok "the keyboard is the factory's" "! mounted && [ \"\$(sha256sum < $W)\" = \"$sum\" ]"
 exit $bad

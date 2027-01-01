@@ -10,4 +10,5 @@ Before=genkit.service navapp.service ovip-sys-hmi-uifwkmasterprocess.service ovi
 Type=oneshot
 RemainAfterExit=yes
 TimeoutSec=20
-ExecStart=/bin/sh /opt/nac-nav-zh-tw/zh.sh start
+# /opt is mounted in the background while the unit starts, on some units later than this: wait for it, at most 10 s
+ExecStart=/bin/sh -c 'for i in 0 1 2 3 4 5 6 7 8 9; do for j in 0 1 2 3 4 5 6 7 8 9; do test ! -e /opt/nac-nav-zh-tw/zh.sh || exec /bin/sh /opt/nac-nav-zh-tw/zh.sh start; ! grep -q " /opt " /proc/mounts || test -e /opt/nac-nav-zh-tw/zh.sh || exit 0; usleep 100000; done; done'

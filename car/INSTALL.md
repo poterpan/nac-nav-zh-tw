@@ -33,7 +33,7 @@ sh install.sh
 cat /run/nac-nav-zh-tw/log
 ```
 
-應該有 `navigation: on`、`keyboard: on`，導航開起來約半分鐘後出現 `confirmed`。出現 `off` 表示已自動退回原廠狀態，後面有原因。
+應該有 `navigation: on`、`keyboard: on`，導航開起來約半分鐘後出現 `confirmed`。出現 `off` 表示已自動退回原廠狀態，後面有原因。`loads … too` 表示導航裡也有其他專案的函式庫，兩邊都會載入。
 
 **移除**
 

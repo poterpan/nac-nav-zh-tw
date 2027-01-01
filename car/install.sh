@@ -15,7 +15,9 @@ if mounted; then
  sh $D/zh.sh stop
 fi
 for f in $S/genkit.service $S/genkit.service.d/* $S/navapp.service $S/navapp.service.d/*; do
- [ ! -e "$f" ] || [ "${f##*/}" = nac-nav-zh-tw.conf ] || ! grep -q LD_PRELOAD "$f" || die "$f already loads other libraries into navigation: not tried together"
+ [ -e "$f" ] && [ "${f##*/}" != nac-nav-zh-tw.conf ] || continue
+ ! grep -q '^ *EnvironmentFile' "$f" || die "$f sets the environment of navigation from a file: not tried together"
+ ! grep -q LD_PRELOAD "$f" || say "note: $f loads something into navigation too; it stays, ours comes after it"
 done
 navigation_known $H || die "navigation is not the one of firmware 44.07.33.32: nothing was installed"; say "ok   navigation is the known one"
 keyboard_known $H || die "the keyboard is not the one of firmware 44.07.33.32: nothing was installed"; say "ok   keyboard is the known one"
@@ -31,8 +33,8 @@ rm -rf /opt/nac-nav-zh-tw.new /opt/nac-nav-zh-tw.old; mkdir -p $D.new/Keyboard |
 for f in zhnames.so zhsearch.so zh.sh; do cmp app/$f $D.new/$f || die "copying failed"; done
 chmod -R u=rwX,go=rX $D.new; [ ! -e $D ] || mv $D $D.old; mv $D.new $D || die "copying failed"; rm -rf /opt/nac-nav-zh-tw.old
 # the services last: until they are there, nothing of this runs
-mkdir -p $S/focussed.target.wants $S/unfocussed.target.wants $S/genkit.service.d $S/navapp.service.d &&
-cp nac-nav-zh-tw.service nac-nav-zh-tw-confirm.service $S/ && cp genkit.conf $S/genkit.service.d/nac-nav-zh-tw.conf && cp navapp.conf $S/navapp.service.d/nac-nav-zh-tw.conf &&
+mkdir -p $S/focussed.target.wants $S/unfocussed.target.wants $S/genkit.service.d $S/navapp.service.d $S/ovip-sys-hmi-uifwkappprocess.service.d &&
+cp nac-nav-zh-tw.service nac-nav-zh-tw-confirm.service $S/ && cp genkit.conf $S/genkit.service.d/nac-nav-zh-tw.conf && cp navapp.conf $S/navapp.service.d/nac-nav-zh-tw.conf && cp keyboard.conf $S/ovip-sys-hmi-uifwkappprocess.service.d/nac-nav-zh-tw.conf &&
 ln -sf ../nac-nav-zh-tw.service $S/focussed.target.wants/ && ln -sf ../nac-nav-zh-tw-confirm.service $S/unfocussed.target.wants/ || die "the services could not be written: run uninstall.sh"
 rm -f /mnt/oip_rw_data/nac-nav-zh-tw/tries /mnt/oip_rw_data/nac-nav-zh-tw/crashes
 say "Installed. Switch the unit off and on. To undo: sh uninstall.sh"
