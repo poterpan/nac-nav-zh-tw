@@ -25,8 +25,9 @@ free=$(df -Pk /opt | awk 'END{print $4}'); [ "$free" -gt 8192 ] || die "less tha
 root_rw; trap root_back EXIT
 rm -rf /opt/nac-nav-zh-tw.new /opt/nac-nav-zh-tw.old; mkdir -p $D.new/Keyboard || die "/opt cannot be written"
 { cp app/zh.sh app/zhnames.so app/zhsearch.so common.sh navigation.sha256 keyboard.sha256 $D.new/ && cp $K/* $D.new/Keyboard/ && cp app/ZhuyinItem.qml app/Sign.qml app/zhuyin-data.js $D.new/Keyboard/ &&
- sed -f app/KeyboardWidget.sed $K/KeyboardWidget.qml > $D.new/Keyboard/KeyboardWidget.qml; } || die "copying failed"
-[ "$(sha256sum < $D.new/Keyboard/KeyboardWidget.qml)" = "$(cat KeyboardWidget.made.sha256)" ] || die "the changed keyboard did not come out as expected"
+ sed -f app/KeyboardWidget.sed $K/KeyboardWidget.qml > $D.new/Keyboard/KeyboardWidget.qml &&
+ sed -f app/KeyboardLanguageScreen.sed $K/KeyboardLanguageScreen.qml > $D.new/Keyboard/KeyboardLanguageScreen.qml; } || die "copying failed"
+(cd $D.new/Keyboard && sha256sum -c "$H/keyboard.made.sha256") > /dev/null 2>&1 || die "the changed keyboard did not come out as expected"
 for f in zhnames.so zhsearch.so zh.sh; do cmp app/$f $D.new/$f || die "copying failed"; done
 chmod -R u=rwX,go=rX $D.new; [ ! -e $D ] || mv $D $D.old; mv $D.new $D || die "copying failed"; rm -rf /opt/nac-nav-zh-tw.old
 # the services last: until they are there, nothing of this runs

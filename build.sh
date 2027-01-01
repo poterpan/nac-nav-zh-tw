@@ -13,7 +13,7 @@ for l in zhnames zhsearch; do
  # -z lazy, no unwind tables: glibc 2.18 cannot load a library bound at once whose .rel.dyn and .rel.plt have something between them
  "$ZIG" cc -target arm-linux-gnueabihf.2.18 -mcpu=cortex_a9 -O2 -std=gnu11 -Wall -Wextra -s -shared -fPIC -Wl,-z,lazy -fno-unwind-tables -fno-asynchronous-unwind-tables -Ibuild -o $O/app/$l.so src/$l.c -ldl
 done
-cp keyboard/ZhuyinItem.qml keyboard/Sign.qml keyboard/KeyboardWidget.sed car/zh.sh $O/app/; cp car/{*.service,*.conf,*.sha256,common.sh,install.sh,uninstall.sh,INSTALL.md} $O/
+cp keyboard/ZhuyinItem.qml keyboard/Sign.qml keyboard/*.sed car/zh.sh $O/app/; cp car/{*.service,*.conf,*.sha256,common.sh,install.sh,uninstall.sh,INSTALL.md} $O/
 cp LICENSE $O/; cp tools/McBopomofo-LICENSE.txt $O/
 (cd $O && find . -type f ! -name SHA256SUMS | LC_ALL=C sort | xargs sha256sum > SHA256SUMS); tar -C build --owner=0 --group=0 -cf build/nac-nav-zh-tw.tar nac-nav-zh-tw
 echo "ready: $O ($(du -sh $O | cut -f1)) and build/nac-nav-zh-tw.tar"

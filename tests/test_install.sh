@@ -21,7 +21,7 @@ mount --bind /tmp/other /usr/bin/GenKit; ok "another navigation version is refus
 state > /tmp/after; ok "and nothing written so far" "cmp -s /tmp/before /tmp/after"
 sh install.sh > /tmp/out 2>&1; ok "installs" "grep -q ^Installed /tmp/out"; tail -2 /tmp/out
 ok "no factory file changed" "[ \"\$(sha256sum < $W)\" = \"$sum\" ]"
-boot; cat /tmp/boot; ok "start: keyboard with zhuyin" "grep -q ZhuyinItem $W && [ -s $K/zhuyin-data.js ]"; ok "start: both libraries" "grep -q zhsearch.so $R/navapp.env && grep -q zhnames.so $R/genkit.env"
+boot; cat /tmp/boot; ok "start: keyboard with zhuyin" "grep -q ZhuyinItem $W && grep -q 注音 $K/KeyboardLanguageScreen.qml && [ -s $K/zhuyin-data.js ]"; ok "start: both libraries" "grep -q zhsearch.so $R/navapp.env && grep -q zhnames.so $R/genkit.env"
 ok "the libraries load into a program of the unit" "LD_PRELOAD=\$(cut -d= -f2 $R/navapp.env) /bin/true 2>&1 | wc -c | grep -q '^0'"
 ok "the start is counted" "[ $(cat $T) = 1 ]"
 sh $D/zh.sh guard genkit; sh $D/zh.sh guard navapp; ok "first start of navigation keeps them" "[ -e $R/genkit.env ] && [ -e $R/navapp.env ]"
