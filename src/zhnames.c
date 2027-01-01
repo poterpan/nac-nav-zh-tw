@@ -1,15 +1,15 @@
 #define _GNU_SOURCE
 /* The map engine knows Traditional Chinese ("zh-TW", in its own list), but GenKit, which sits between the factory
-   navigation program and the engine, has no entry for it, so the program stays on its start value fra/FRA. Preloaded into
-   GenKit, this changes that one entry of its tables (three words) in memory, before the table is built: fra/FRA then means "zh-TW".
+   navigation program and the engine, has no entry for it, so the program stays on its start value. GenKit's tables have a
+   fixed size; one entry, Afrikaans, belongs to no menu language of the unit. Preloaded into GenKit, this turns that entry into
+   Chinese (four pointers in its data, before the tables are read): afr/ZAF then means "zh-TW". Every menu language keeps its own.
    The file on disk is not touched.
    Voice: NavigationApp has no entry for the Chinese menus either and stays on French sentences, read by the English voice.
    Preloaded into it too, this gives it "en-EN" for "OVIP_zh-ZH" (English sentences, English voice) and leaves a mark
-   (MARK); while the mark is there GenKit takes the program's eng/GBR as fra/FRA, that is, as zh-TW.
+   (MARK); while the mark is there GenKit takes the program's eng/GBR as afr/ZAF, that is, as zh-TW.
    Build: ../build.sh */
 #include <stdio.h>
 #include <string.h>
-#include <sys/mman.h>
 #include <link.h>
 #include <dlfcn.h>
 #include <fcntl.h>
@@ -18,22 +18,20 @@
 #define RUN "/run/nac-nav-zh-tw"
 #define MARK RUN "/names/on"                    /* zh.sh makes the folder for the user the two programs run as */
 static int one(struct dl_phdr_info *i, size_t z, void *d) {
-    (void)z; (void)d;
-    for (int k = 0; k < i->dlpi_phnum; k++) {
-        const ElfW(Phdr) *p = &i->dlpi_phdr[k];
-        if (p->p_type != PT_LOAD || !(p->p_flags & PF_X)) continue;
-        char *a = (char *)i->dlpi_addr + p->p_vaddr, *e = a + p->p_filesz, *c = memmem(a, e - a, "\0fr-FR", 7); int n = 0;
-        if (!c) continue;
-        static const char w[3][2][8] = {{"fr-FR", "zh-TW"}, {"fr", "zh"}, {"FR", "TW"}};      /* one table, close together */
-        char *page = (char *)((unsigned long)c & ~4095ul); size_t len = 3 * 4096;
-        if (mprotect(page, len, PROT_READ | PROT_WRITE | PROT_EXEC)) continue;
-        for (int j = 0; j < 3; j++) {
-            size_t l = strlen(w[j][0]); char k[10] = ""; memcpy(k + 1, w[j][0], l + 1);
-            char *q = memmem(c, 1024, k, l + 2); if (q) { memcpy(q + 1, w[j][1], l); n++; }
-        }
-        mprotect(page, len, PROT_READ | PROT_EXEC);
-        fprintf(stderr, "ZHNAMES entries changed: %d\n", n);
+    (void)z; (void)d; const ElfW(Phdr) *x = 0, *w = 0;
+    for (int k = 0; k < i->dlpi_phnum; k++) { const ElfW(Phdr) *p = &i->dlpi_phdr[k]; if (p->p_type == PT_LOAD) { if (p->p_flags & PF_X) x = p; else if (p->p_flags & PF_W && !w) w = p; } }
+    if (!x || !w) return 1;
+    const char *a = (char *)i->dlpi_addr + x->p_vaddr, *e = a + x->p_filesz, **v = (const char **)(i->dlpi_addr + w->p_vaddr), *af = 0; int m = w->p_filesz / sizeof *v, n = 0, at = -1;
+#define IS(q, t) ((q) >= a && (q) < e - sizeof t && !memcmp(q, t, sizeof t))
+    for (int k = 0; k < m && at < 0; k++) if (IS(v[k], "af-ZA")) at = k;                 /* the list of locales; the other tables lie around it */
+    int lo = at > 512 ? at - 512 : 0, hi = at + 512 < m ? at + 512 : m;
+    for (int k = lo; at >= 0 && k + 1 < hi; k++) {
+        if (IS(v[k], "afr") && IS(v[k + 1], "af")) { af = v[k + 1]; v[k + 1] = "zh"; n++; }
+        else if (IS(v[k], "ZAF") && IS(v[k + 1], "ZA")) { v[k + 1] = "TW"; n++; }
     }
+    for (int k = at; af && k < hi; k++) if (v[k] == af) { v[k] = "zh"; n++; }
+    if (n == 3) { v[at] = "zh-TW"; n++; }
+    fprintf(stderr, "ZHNAMES entries changed: %d\n", n);
     return 1;                       /* the program itself is the first; no library */
 }
 __attribute__((constructor)) static void start(void) {
@@ -72,5 +70,5 @@ void g_dbus_gvariant_to_gvalue(void *variant, void *value) {
     real(variant, value);
     if (*(unsigned long *)value != 16 << 2 || access(MARK, F_OK)) return;                /* G_TYPE_STRING */
     const char *w = get(value);
-    if (w && !strcmp(w, "eng")) set(value, "fra"); else if (w && !strcmp(w, "GBR")) set(value, "FRA");
+    if (w && !strcmp(w, "eng")) set(value, "afr"); else if (w && !strcmp(w, "GBR")) set(value, "ZAF");
 }

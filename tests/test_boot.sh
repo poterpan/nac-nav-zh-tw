@@ -82,7 +82,7 @@ ok "navigation goes on with its libraries" s-screen "NavigationApp started with:
 ok "counted as one crash, not confirmed" s-screen "screen / is ro; tries 1, crashes 1"
 ok "navigation runs as another user there" c-crash "user 4321"
 ok "that start is counted as one crash" c-crash "crash / is ro; tries 1, crashes 1"
-ok "the real GenKit (glibc 2.18) loads it, three words changed" r-real "real GenKit: ZHNAMES entries changed: 3"
+ok "the real GenKit (glibc 2.18) loads it, its unused entry is Chinese now" r-real "real GenKit: ZHNAMES entries changed: 4"
 ok "the real NavigationApp loads both" r-real "real NavigationApp: loaded zhsearch.so"
 no "no loader error" r-real "error while loading|reloc type"
 ok "uninstalls" a-uninstall "uninstall: Removed"
