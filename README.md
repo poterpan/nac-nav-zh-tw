@@ -1,6 +1,6 @@
 # nac-nav-zh-tw：NAC 導航的繁體中文
 
-*Traditional Chinese for the factory TomTom navigation of Peugeot/Citroën/DS NAC Wave4 units (firmware 44.07.33.32): road names on the map, a zhuyin (bopomofo) keyboard, and search with Chinese text. Factory files are never written; everything is applied at start and can be removed. **Tested in an emulator only, not yet in a car.***
+*Traditional Chinese for the factory TomTom navigation of PSA NAC Wave4 units (firmware 44.07.33.32, tried with the Peugeot interface): road names on the map, a zhuyin (bopomofo) keyboard, and search with Chinese text. Factory files are never written; everything is applied at start and can be removed. **Tested in an emulator only, not yet in a car.***
 
 > ⚠️ **目前只在電腦模擬環境驗證過，還沒有人裝上實車。** 在有實車結果之前，請不要把它當成可以直接安裝的成品。需要車機的 root 權限，自行承擔風險。
 
@@ -47,13 +47,15 @@
 
 和其他專案一起用：別人若也用 `LD_PRELOAD` 在導航裡載入函式庫（例如 [nac_unchained](https://github.com/Omelnyk55/nac_unchained) 的儀表地圖），會保留它並排在我們前面，先裝後裝都可以。這用替身函式庫測過，還沒和那些專案本身一起測。已經有別人蓋住或改過同一個鍵盤、或改過導航程式時，安裝程式會拒絕。
 
-## 建置與安裝
+## 安裝與建置
+
+安裝包在 [Releases](https://github.com/poterpan/nac-nav-zh-tw/releases)（`nac-nav-zh-tw.tar`），步驟見 [car/INSTALL.md](car/INSTALL.md)。可以先只跑 `sh install.sh --check`，它只檢查、不寫入任何東西。
+
+自己建置：
 
 ```sh
 ./build.sh      # 需要 python3、curl、zig；產生 build/nac-nav-zh-tw/ 與 .tar
 ```
-
-安裝步驟見 [car/INSTALL.md](car/INSTALL.md)。
 
 ## 驗證到哪裡
 
@@ -64,6 +66,7 @@
 | 斷電再開機後仍有效、當機後自動退回、與別人的函式庫並存、`/opt` 較晚掛上、移除後恢復原廠 | 用車機自己的 systemd 204 開機測過，導航程式以替身代替（`tests/test_boot.sh`） |
 | 函式庫能載入真正的 GenKit 與 NavigationApp | 用車機自己的 glibc 2.18 測過 |
 | **實車** | **尚未** |
+| 標緻（Peugeot）以外的介面：Citroën、DS、Opel | 尚未 |
 | 其他韌體版本、選單不是繁體中文時 | 尚未 |
 
 ```sh
